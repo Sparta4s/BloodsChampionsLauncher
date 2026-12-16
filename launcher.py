@@ -224,6 +224,48 @@ def apply_shader_selection(manifest):
     save_json(STATE_FILE, state)
 
 
+def sync_resourcepacks(manifest, status, progress):
+    """Sincroniza la carpeta resourcepacks y deja activado el pack del manifest."""
+    sync_files(manifest.get("resourcepacks", []), GAME_DIR / "resourcepacks",
+               "managed_resourcepacks", status, progress, "pack de texturas")
+    apply_resourcepack_selection(manifest)
+
+
+def apply_resourcepack_selection(manifest):
+    """Activa el pack en options.txt solo cuando el pack del manifest cambia
+    (así el jugador puede desactivarlo después si quiere)."""
+    pack = manifest.get("resource_pack")
+    if not pack:
+        return
+    state = load_json(STATE_FILE, {})
+    prev = state.get("applied_resourcepack")
+    if prev == pack:
+        return
+    path = GAME_DIR / "options.txt"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    packs, idx = ["vanilla"], None
+    for i, line in enumerate(lines):
+        if line.startswith("resourcePacks:"):
+            idx = i
+            try:
+                packs = json.loads(line.split(":", 1)[1])
+            except Exception:
+                pass
+    if prev:
+        packs = [x for x in packs if x != f"file/{prev}"]
+    entry = f"file/{pack}"
+    if entry not in packs:
+        packs.append(entry)  # el último de la lista es el de mayor prioridad
+    new_line = "resourcePacks:" + json.dumps(packs, separators=(",", ":"), ensure_ascii=False)
+    if idx is None:
+        lines.append(new_line)
+    else:
+        lines[idx] = new_line
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    state["applied_resourcepack"] = pack
+    save_json(STATE_FILE, state)
+
+
 # ---------------- Instalación de Minecraft + loader ----------------
 def ensure_game(manifest, status, progress):
     mc = manifest["minecraft_version"]
@@ -742,6 +784,7 @@ class App(tk.Tk):
             version_id = ensure_game(manifest, self.set_status, self.set_progress)
             sync_mods(manifest, self.set_status, self.set_progress)
             sync_shaders(manifest, self.set_status, self.set_progress)
+            sync_resourcepacks(manifest, self.set_status, self.set_progress)
 
             ensure_server_entry(manifest, self.set_status)
             self.set_status("Iniciando Minecraft...")
