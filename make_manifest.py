@@ -23,6 +23,9 @@ p.add_argument("--server", required=True, help="ip:puerto del servidor")
 p.add_argument("--shaders-dir", default=None, help="Carpeta con los shaders (.zip), opcional")
 p.add_argument("--shaders-base-url", default=None, help="URL pública de los shaders (por defecto base-url con /shaderpacks)")
 p.add_argument("--shader-pack", default=None, help="Nombre del .zip a activar (si hay uno solo se elige solo)")
+p.add_argument("--resourcepacks-dir", default=None, help="Carpeta con los packs de texturas (.zip), opcional")
+p.add_argument("--resourcepacks-base-url", default=None, help="URL pública de los packs de texturas")
+p.add_argument("--resourcepack", default=None, help="Nombre del .zip a activar (si hay uno solo se elige solo)")
 p.add_argument("--out", default="manifest.json")
 a = p.parse_args()
 
@@ -55,6 +58,18 @@ if sd and sd.is_dir():
         chosen = a.shader_pack or (packs[0]["filename"] if len(packs) == 1 else None)
         if chosen:
             manifest["shader_pack"] = chosen
+rd = Path(a.resourcepacks_dir) if a.resourcepacks_dir else None
+if rd and rd.is_dir():
+    rbase = (a.resourcepacks_base_url or a.base_url.rsplit("/", 1)[0] + "/resourcepacks").rstrip("/")
+    rpacks = []
+    for z in sorted(rd.glob("*.zip")):
+        rpacks.append({"filename": z.name, "url": rbase + "/" + quote(z.name),
+                       "sha256": hashlib.sha256(z.read_bytes()).hexdigest()})
+    if rpacks:
+        manifest["resourcepacks"] = rpacks
+        chosen = a.resourcepack or (rpacks[0]["filename"] if len(rpacks) == 1 else None)
+        if chosen:
+            manifest["resource_pack"] = chosen
 if {k: v for k, v in manifest.items() if k != "version"} != {k: v for k, v in old.items() if k != "version"}:
     manifest["version"] = old.get("version", 0) + 1
 Path(a.out).write_text(json.dumps(manifest, indent=2), encoding="utf-8")
