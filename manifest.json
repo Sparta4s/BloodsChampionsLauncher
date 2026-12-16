@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -109,6 +109,11 @@
       "filename": "corpse-forge-1.20.1-1.0.23.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/corpse-forge-1.20.1-1.0.23.jar",
       "sha256": "8d77c5fc8dc981c750a8e66d4665f055457f748f0ce49a303d9bc50347bdbf7c"
+    },
+    {
+      "filename": "cosmeticarmorreworked-1.20.1-v1a.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/cosmeticarmorreworked-1.20.1-v1a.jar",
+      "sha256": "c790e8671625b05ec0aa19272e0ea74ea95619f953e3c6f39a6736af0d386804"
     },
     {
       "filename": "craftingtweaks-forge-1.20.1-18.2.9.jar",
