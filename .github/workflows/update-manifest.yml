@@ -19,7 +19,7 @@ jobs:
             --base-url "https://raw.githubusercontent.com/${{ github.repository }}/main/mods" \
             --mc 1.20.1 \
             --loader forge \
-            --loader-version "1.20.1-47.x.x" \
+            --loader-version "1.20.1-47.4.28" \
             --server "BloodsChampions.aternos.me:26752"
       - name: Guardar cambios
         run: |
