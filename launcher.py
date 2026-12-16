@@ -35,7 +35,7 @@ CLIENT_ID = "TU_AZURE_CLIENT_ID"                         # Ver README (login Mic
 REDIRECT_URI = "http://localhost"
 APP_VERSION = "1.0.3"  # el workflow lo reemplaza con el nombre del tag al compilar
 UPDATE_API = "https://api.github.com/repos/Sparta4s/BloodsChampionsLauncher/releases/latest"
-UI_SCALE = 2.0  # tamaño de la interfaz respecto al original (se reduce sola si la pantalla es pequeña)
+INITIAL_SIZE = (1050, 660)  # tamaño inicial de la ventana (el jugador puede cambiarlo; se reduce sola si la pantalla es pequeña)
 EXE_ASSET = "BCLauncher.exe"  # nombre del .exe subido a la Release (ver build-exe.yml)
 # ============================================
 
@@ -502,8 +502,8 @@ class App(tk.Tk):
         if self._base != (W0, H0):
             # primera vez (o el tema cambió el tamaño base): tamaño inicial y centrado
             self._base = (W0, H0)
-            s0 = max(0.5, min(UI_SCALE, (sh - 80) / H0, (sw - 40) / W0))
-            W, H = int(W0 * s0), int(H0 * s0)
+            W = max(W0, min(INITIAL_SIZE[0], sw - 40))
+            H = max(H0, min(INITIAL_SIZE[1], sh - 80))
             self.minsize(W0, H0)
             self.geometry(f"{W}x{H}+{(sw - W) // 2}+{max(0, (sh - H) // 2 - 20)}")
         elif size:
