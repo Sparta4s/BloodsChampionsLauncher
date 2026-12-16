@@ -466,7 +466,7 @@ def theme_image_path(theme, key):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.resizable(False, False)
+        self.resizable(True, True)
         self.cfg = load_json(CONFIG_FILE, {})
         self.cfg.setdefault("ram", 4096)
         self.cfg.setdefault("nick", "Jugador")
@@ -479,32 +479,46 @@ class App(tk.Tk):
         self.sig = theme_signature(self.theme)
         self.canvas = None
         self.s = 1.0
-        self._size = None
+        self._base = None          # tamaño base del diseño (window_size)
+        self._cur = None           # tamaño actual de la ventana
+        self._resize_job = None
+        self.bar_visible = False
+        self.progress = (0, 1)
         self.build_ui()
+        self.bind("<Configure>", self.on_configure)
         threading.Thread(target=self.startup, daemon=True).start()
 
     # ---------- construcción de la interfaz ----------
     def px(self, n):
         return int(n * self.s)
 
-    def build_ui(self):
+    def build_ui(self, size=None):
         t = self.theme
         try:
             W0, H0 = (int(x) for x in t["window_size"].lower().split("x"))
         except Exception:
             W0, H0 = 460, 400
         sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
-        self.s = max(0.5, min(UI_SCALE, (sh - 80) / H0, (sw - 40) / W0))
-        px = self.px
-        W, H = px(W0), px(H0)
-        self.title(t["title"])
-        if self._size != (W, H):  # centrar al abrir (o si cambia el tamaño)
-            self._size = (W, H)
+        if self._base != (W0, H0):
+            # primera vez (o el tema cambió el tamaño base): tamaño inicial y centrado
+            self._base = (W0, H0)
+            s0 = max(0.5, min(UI_SCALE, (sh - 80) / H0, (sw - 40) / W0))
+            W, H = int(W0 * s0), int(H0 * s0)
+            self.minsize(W0, H0)
             self.geometry(f"{W}x{H}+{(sw - W) // 2}+{max(0, (sh - H) // 2 - 20)}")
+        elif size:
+            W, H = size            # el jugador redimensionó la ventana
+        else:
+            W, H = self._cur       # solo se reconstruye (por ejemplo, tema nuevo)
+        self._cur = (W, H)
+        # la interfaz se escala según el tamaño de la ventana
+        self.s = max(0.5, min(W / W0, H / H0))
+        px = self.px
+        self.title(t["title"])
         if self.canvas is not None:
             self.canvas.destroy()
         c = tk.Canvas(self, width=W, height=H, bg=t["bg_color"], highlightthickness=0)
-        c.pack()
+        c.pack(fill="both", expand=True)
         self.canvas = c
         self._imgs = []
         font, fg, muted = t["font"], t["fg_color"], t["muted_color"]
@@ -581,17 +595,7 @@ class App(tk.Tk):
     def build_bottom(self, c, W, H):
         t, px = self.theme, self.px
         font, fg = t["font"], t["fg_color"]
-        # estado, barra y botón (anclados abajo)
-        self.status_id = c.create_text(W // 2, H - px(84), text=self.status_text, fill=fg,
-                                       font=(font, px(9)), anchor="s")
-        style = ttk.Style(self)
-        style.theme_use("clam")
-        style.configure("BC.Horizontal.TProgressbar", troughcolor=t["panel_color"],
-                        background=t["accent_color"], bordercolor=t["panel_color"],
-                        lightcolor=t["accent_color"], darkcolor=t["accent_color"],
-                        thickness=px(14))
-        self.bar = ttk.Progressbar(c, length=W - px(60), style="BC.Horizontal.TProgressbar")
-        c.create_window(W // 2, H - px(66), window=self.bar, anchor="s")
+        # botón JUGAR (abajo del todo)
         self.btn = tk.Button(c, text=t["play_text"], command=self.on_play,
                              bg=t["accent_color"], fg=t["button_text_color"],
                              activebackground=t["accent_color"],
@@ -601,9 +605,45 @@ class App(tk.Tk):
                              state="disabled" if self.busy else "normal")
         c.create_window(W // 2, H - px(16), window=self.btn, anchor="s")
 
+        # barra de progreso (encima del botón; solo se ve mientras trabaja)
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("BC.Horizontal.TProgressbar", troughcolor=t["panel_color"],
+                        background=t["accent_color"], bordercolor=t["panel_color"],
+                        lightcolor=t["accent_color"], darkcolor=t["accent_color"],
+                        thickness=px(14))
+        self.bar = ttk.Progressbar(c, length=W - px(60), style="BC.Horizontal.TProgressbar")
+        self.update_idletasks()
+        bar_bottom = H - px(16) - self.btn.winfo_reqheight() - px(12)
+        self.bar_id = c.create_window(W // 2, bar_bottom, window=self.bar, anchor="s",
+                                      state="normal" if self.bar_visible else "hidden")
+        v, total = self.progress
+        self.bar.config(maximum=max(total, 1), value=v)
+
+        # texto de estado (encima de la barra)
+        self.status_id = c.create_text(W // 2, bar_bottom - self.bar.winfo_reqheight() - px(8),
+                                       text=self.status_text, fill=fg,
+                                       font=(font, px(9)), anchor="s")
+
         # versión del launcher (esquina inferior derecha)
         c.create_text(W - px(10), H - px(8), text=f"v{APP_VERSION}", fill=t["muted_color"],
                       font=(font, px(8)), anchor="se")
+
+    def on_configure(self, e):
+        """Reconstruye la interfaz cuando el jugador cambia el tamaño de la ventana."""
+        if e.widget is not self or e.width < 100 or e.height < 100:
+            return
+        size = (e.width, e.height)
+        if size == self._cur:
+            return
+        if self._resize_job:
+            self.after_cancel(self._resize_job)
+        self._resize_job = self.after(120, lambda: self.apply_resize(size))
+
+    def apply_resize(self, size):
+        self._resize_job = None
+        if size != self._cur:
+            self.build_ui(size)
 
     # ---------- elementos dinámicos (theme.json -> "elements") ----------
     def run_action(self, el):
@@ -680,8 +720,24 @@ class App(tk.Tk):
 
     def set_progress(self, v, total):
         def f():
+            self.progress = (v, total)
             try:
+                if not self.bar_visible:
+                    self.bar_visible = True
+                    self.canvas.itemconfigure(self.bar_id, state="normal")
                 self.bar.config(maximum=max(total, 1), value=v)
+            except Exception:
+                pass
+        self.after(0, f)
+
+    def hide_bar(self):
+        """Oculta la barra y la reinicia (cuando termina el trabajo)."""
+        def f():
+            self.bar_visible = False
+            self.progress = (0, 1)
+            try:
+                self.canvas.itemconfigure(self.bar_id, state="hidden")
+                self.bar.config(maximum=1, value=0)
             except Exception:
                 pass
         self.after(0, f)
@@ -736,6 +792,7 @@ class App(tk.Tk):
             self.after(0, lambda: (self.btn.config(state="normal"),
                                    messagebox.showerror("Error", f"No se pudo actualizar el launcher: {msg}")))
             self.set_status("Error al actualizar el launcher")
+            self.hide_bar()
             return False
 
     # ---------- arranque: tema + actualizaciones ----------
@@ -783,6 +840,8 @@ class App(tk.Tk):
 
             version_id = ensure_game(manifest, self.set_status, self.set_progress)
             sync_mods(manifest, self.set_status, self.set_progress)
+            self.set_info(f"MC {manifest['minecraft_version']} · {manifest.get('loader', 'fabric')} · "
+                          f"{len(manifest.get('mods', []))} mods")  # ya está al día
             sync_shaders(manifest, self.set_status, self.set_progress)
             sync_resourcepacks(manifest, self.set_status, self.set_progress)
 
@@ -796,6 +855,7 @@ class App(tk.Tk):
             self.set_status("Error")
         finally:
             self.busy = False
+            self.hide_bar()
             self.after(0, lambda: self.btn.config(state="normal"))
 
 
