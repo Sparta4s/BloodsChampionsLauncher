@@ -1,0 +1,17 @@
+{
+  "title": "BC Launcher",
+  "subtitle": "BloodsChampions",
+  "news": "¡Bienvenido! Pulsa JUGAR para actualizar los mods y entrar al servidor.",
+  "window_size": "460x400",
+  "bg_color": "#14161c",
+  "panel_color": "#1d2029",
+  "fg_color": "#ffffff",
+  "muted_color": "#9aa0ad",
+  "accent_color": "#c0392b",
+  "button_text_color": "#ffffff",
+  "font": "Segoe UI",
+  "play_text": "JUGAR",
+  "background_image": "",
+  "logo_image": "",
+  "logo_height": 90
+}
