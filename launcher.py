@@ -396,6 +396,7 @@ THEME_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_THEME = {
     "title": APP_NAME,
+    "window_title": APP_NAME,  # texto de la barra de título de la ventana
     "subtitle": "",
     "news": "",
     "window_size": "460x400",
@@ -514,7 +515,7 @@ class App(tk.Tk):
         # la interfaz se escala según el tamaño de la ventana
         self.s = max(0.5, min(W / W0, H / H0))
         px = self.px
-        self.title(t["title"])
+        self.title(t["window_title"])
         if self.canvas is not None:
             self.canvas.destroy()
         c = tk.Canvas(self, width=W, height=H, bg=t["bg_color"], highlightthickness=0)
