@@ -402,6 +402,7 @@ DEFAULT_THEME = {
     "title": APP_NAME,
     "window_title": APP_NAME,  # texto de la barra de título de la ventana
     "title_effect": "fire",    # "fire" = letras en llamas, "none" = texto normal
+    "fire": {},                # ajustes del fuego (ver FIRE_DEFAULTS), todo opcional
     "subtitle": "",
     "news": "",
     "window_size": "460x400",
@@ -476,15 +477,60 @@ def _lerp_color(c1, c2, k):
     return "#%02x%02x%02x" % tuple(int(a[j] + (b[j] - a[j]) * k) for j in range(3))
 
 
+FIRE_DEFAULTS = {
+    "layers": 12,      # capas por letra: más = llama más suave (2 a 30)
+    "embers": 36,      # cantidad de brasas (0 a 80)
+    "height": 1.0,     # altura de las llamas (0.3 a 3)
+    "fps": 22,         # fotogramas por segundo (8 a 40)
+    "colors": ["#3d0900", "#8b1a00", "#d9480f", "#ff7a18", "#ffb020"],  # llama, de atrás hacia adelante
+    "core": ["#ffd23f", "#fff7c2"],                                    # color de la letra (parpadea entre los dos)
+    "ember_colors": ["#fff1a8", "#ffb020", "#ff6a00", "#a31d05", "#2a0700"],  # brasa nueva -> apagada
+}
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def _gradient(stops, k):
+    k = max(0.0, min(1.0, k))
+    if len(stops) == 1:
+        return stops[0]
+    pos = k * (len(stops) - 1)
+    i = min(int(pos), len(stops) - 2)
+    return _lerp_color(stops[i], stops[i + 1], pos - i)
+
+
+def fire_options(raw):
+    """Mezcla lo que venga en theme.json ("fire") con los valores por defecto, validando todo."""
+    raw = raw if isinstance(raw, dict) else {}
+    opts = {}
+    for key, default in FIRE_DEFAULTS.items():
+        val = raw.get(key, default)
+        try:
+            if key in ("layers", "embers", "fps"):
+                lo, hi = {"layers": (2, 30), "embers": (0, 80), "fps": (8, 40)}[key]
+                val = max(lo, min(hi, int(val)))
+            elif key == "height":
+                val = max(0.3, min(3.0, float(val)))
+            else:
+                if not (isinstance(val, list) and len(val) >= 2 and
+                        all(isinstance(c, str) and _HEX.match(c) for c in val)):
+                    val = default
+        except Exception:
+            val = default
+        opts[key] = val
+    return opts
+
+
 class FireTitle:
     """Cada letra se dibuja en varias capas que se estiran hacia arriba y cambian de
-    color (efecto de llama), más brasas que suben y se apagan."""
-    LAYERS = 6        # más capas = llama más suave
-    EMBERS = 24       # cantidad de brasas
-    TICK_MS = 45      # ~22 fotogramas por segundo
+    color (efecto de llama), más brasas que suben y se apagan.
+    Todo se ajusta desde theme.json con la clave "fire" (ver FIRE_DEFAULTS)."""
 
-    def __init__(self, app, canvas, cx, y, text, family, size, scale):
+    def __init__(self, app, canvas, cx, y, text, family, size, scale, opts=None):
+        o = opts or fire_options(None)
         self.app, self.c, self.y, self.s = app, canvas, y, scale
+        self.n_layers, self.height = o["layers"], o["height"]
+        self.tick_ms = int(1000 / o["fps"])
+        self.colors, self.core, self.ember_colors = o["colors"], o["core"], o["ember_colors"]
         self.job = None
         self.font = tkfont.Font(family=family, size=size, weight="bold")
         widths = [self.font.measure(ch) for ch in text]
@@ -495,11 +541,11 @@ class FireTitle:
             x += w
             if ch.strip():
                 items = [canvas.create_text(lx, y, text=ch, font=self.font, anchor="n")
-                         for _ in range(self.LAYERS)]
+                         for _ in range(self.n_layers)]
                 self.letters.append((lx, w, items))
         self.embers = []
-        for _ in range(self.EMBERS):
-            oid = canvas.create_oval(0, 0, 0, 0, outline="", fill="#ff7a18")
+        for _ in range(o["embers"]):
+            oid = canvas.create_oval(0, 0, 0, 0, outline="", fill=self.ember_colors[0])
             e = {"id": oid}
             self._reset_ember(e, random.random())
             self.embers.append(e)
@@ -511,10 +557,10 @@ class FireTitle:
         else:
             lx, w = self.c.winfo_width() / 2, 10
         e["x"] = lx + random.uniform(-w / 2, w / 2)
-        e["y"] = self.y + random.uniform(0, self.font.metrics("linespace") * 0.35)
-        e["vy"] = -random.uniform(0.4, 1.1) * self.s
+        e["y"] = self.y + random.uniform(-0.05, 0.45) * self.font.metrics("linespace")
+        e["vy"] = -random.uniform(0.5, 1.5) * self.s * self.height
         e["ph"] = random.uniform(0, 6.28)
-        e["max"] = random.uniform(0.5, 1.1)
+        e["max"] = random.uniform(0.5, 1.2)
         e["life"] = e["max"] * life_frac
 
     def stop(self):
@@ -529,19 +575,22 @@ class FireTitle:
         t, s, c = time.time(), self.s, self.c
         try:
             for i, (lx, w, items) in enumerate(self.letters):
-                fl = (math.sin(t * 6.5 + i * 1.7) + 0.6 * math.sin(t * 10.3 + i * 2.9) + 1.6) / 3.2
-                reach = s * (5 + 9 * fl)  # cuánto se estira la llama hacia arriba
+                # parpadeo irregular propio de cada letra (0 a 1)
+                fl = (math.sin(t * 6.5 + i * 1.7) + 0.6 * math.sin(t * 10.3 + i * 2.9)
+                      + 0.4 * math.sin(t * 16.1 + i * 0.7) + 2.0) / 4.0
+                reach = s * self.height * (6 + 12 * fl)  # cuánto se estira la llama hacia arriba
                 n = len(items)
                 for k, it in enumerate(items):
                     frac = k / (n - 1)  # 0 = capa de atrás, 1 = capa de adelante
-                    dx = math.sin(t * 9 + i + k) * s * 1.2 * (1 - frac)
-                    c.coords(it, lx + dx, self.y - reach * (1 - frac))
+                    wob = (math.sin(t * 9 + i + k * 0.5)
+                           + 0.5 * math.sin(t * 14 + i * 1.7 + k * 0.8)) * s * 1.1 * (1 - frac)
+                    c.coords(it, lx + wob, self.y - reach * (1 - frac) ** 1.4)
                     if k < n - 1:
-                        col = _lerp_color("#5c0e00", "#ff7a18", k / max(1, n - 2))
+                        col = _gradient(self.colors, k / max(1, n - 2))
                     else:
-                        col = _lerp_color("#ffb020", "#fff1a8", fl)
+                        col = _lerp_color(self.core[0], self.core[-1], fl)
                     c.itemconfigure(it, fill=col)
-            dt = self.TICK_MS / 1000
+            dt = self.tick_ms / 1000
             for e in self.embers:
                 e["life"] -= dt
                 if e["life"] <= 0:
@@ -549,14 +598,12 @@ class FireTitle:
                 e["x"] += math.sin(t * 7 + e["ph"]) * s * 0.5
                 e["y"] += e["vy"]
                 age = 1 - max(0.0, e["life"]) / e["max"]  # 0 = nueva, 1 = apagándose
-                r = s * (2.6 - 2.0 * age)
-                col = _lerp_color("#ffe066", "#d9480f", age * 1.6) if age < 0.62 \
-                    else _lerp_color("#d9480f", "#2a0700", (age - 0.62) / 0.38)
+                r = max(0.5, s * (1.9 - 1.4 * age))
                 c.coords(e["id"], e["x"] - r, e["y"] - r, e["x"] + r, e["y"] + r)
-                c.itemconfigure(e["id"], fill=col)
+                c.itemconfigure(e["id"], fill=_gradient(self.ember_colors, age))
         except tk.TclError:
             return  # el canvas ya no existe (se reconstruyó la interfaz)
-        self.job = self.app.after(self.TICK_MS, self.tick)
+        self.job = self.app.after(self.tick_ms, self.tick)
 
 
 # ---------------- Interfaz ----------------
@@ -657,7 +704,8 @@ class App(tk.Tk):
         if not logo_ok:
             if t.get("title_effect", "fire") == "fire":
                 y += px(12)  # espacio para que se vean las llamas
-                self.fire = FireTitle(self, c, W // 2, y, t["title"], font, px(22), self.s)
+                self.fire = FireTitle(self, c, W // 2, y, t["title"], font, px(22), self.s,
+                                      fire_options(t.get("fire")))
             else:
                 c.create_text(W // 2, y, text=t["title"], fill=fg, font=(font, px(22), "bold"), anchor="n")
             y += px(48)
