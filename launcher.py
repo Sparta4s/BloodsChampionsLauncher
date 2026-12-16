@@ -6,6 +6,7 @@ Launcher de Minecraft con sincronización automática de mods.
 """
 import hashlib
 import os
+import re
 import json
 import subprocess
 import sys
@@ -32,6 +33,9 @@ APP_NAME = "BC Launcher"  # nombre del launcher
 MANIFEST_URL = "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/manifest.json"
 CLIENT_ID = "TU_AZURE_CLIENT_ID"                         # Ver README (login Microsoft)
 REDIRECT_URI = "http://localhost"
+APP_VERSION = "1.0.0"  # el workflow lo reemplaza con el nombre del tag al compilar
+UPDATE_API = "https://api.github.com/repos/Sparta4s/BloodsChampionsLauncher/releases/latest"
+EXE_ASSET = "BCLauncher.exe"  # nombre del .exe subido a la Release (ver build-exe.yml)
 # ============================================
 
 BASE = Path.home() / f".{APP_NAME.lower()}"
@@ -60,6 +64,73 @@ def sha256_of(path):
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+# ---------------- Auto-actualización del launcher ----------------
+def parse_version(v):
+    nums = [int(n) for n in re.findall(r"\d+", str(v))[:3]]
+    return tuple(nums + [0] * (3 - len(nums)))
+
+
+def cleanup_old_exe():
+    """Borra el .exe viejo que quedó de la actualización anterior."""
+    if getattr(sys, "frozen", False):
+        exe = Path(sys.executable)
+        try:
+            exe.with_name(exe.name + ".old").unlink(missing_ok=True)
+        except Exception:
+            pass
+
+
+def check_launcher_update():
+    """Devuelve (version, url_exe, sha256) si hay una Release más nueva; si no, None."""
+    if not getattr(sys, "frozen", False):
+        return None  # ejecutando como script .py, no como .exe
+    r = requests.get(UPDATE_API, timeout=10,
+                     headers={"Accept": "application/vnd.github+json"})
+    r.raise_for_status()
+    rel = r.json()
+    latest = rel["tag_name"]
+    if parse_version(latest) <= parse_version(APP_VERSION):
+        return None
+    assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
+    if EXE_ASSET not in assets or EXE_ASSET + ".sha256" not in assets:
+        return None
+    sha = requests.get(assets[EXE_ASSET + ".sha256"], timeout=10).text.split()[0].lower()
+    return latest, assets[EXE_ASSET], sha
+
+
+def download_and_replace(url, sha, progress):
+    """Descarga el .exe nuevo, verifica el hash y lo deja en lugar del actual.
+    Windows no deja borrar un .exe en uso, pero sí renombrarlo."""
+    exe = Path(sys.executable)
+    new = exe.with_name(exe.name + ".new")
+    old = exe.with_name(exe.name + ".old")
+    with requests.get(url, stream=True, timeout=30) as r:
+        r.raise_for_status()
+        total = int(r.headers.get("content-length", 0))
+        done = 0
+        with open(new, "wb") as f:
+            for chunk in r.iter_content(1 << 16):
+                f.write(chunk)
+                done += len(chunk)
+                progress(done, total)
+    if sha256_of(new) != sha:
+        new.unlink(missing_ok=True)
+        raise RuntimeError("La descarga del launcher está corrupta (hash incorrecto)")
+    old.unlink(missing_ok=True)
+    os.replace(exe, old)
+    try:
+        os.replace(new, exe)
+    except Exception:
+        os.replace(old, exe)  # deshacer si algo falla
+        raise
+
+
+def restart_self():
+    env = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")  # proceso "limpio" (PyInstaller >= 6.9)
+    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen([sys.executable], env=env, close_fds=True, creationflags=flags)
 
 
 # ---------------- Manifest y mods ----------------
@@ -296,6 +367,8 @@ DEFAULT_THEME = {
     "background_image": "",
     "logo_image": "",
     "logo_height": 90,
+    "show_options": True,   # mostrar el panel de nick/RAM/offline
+    "elements": [],         # textos y botones extra definidos desde theme.json
 }
 
 
@@ -428,7 +501,17 @@ class App(tk.Tk):
                                 width=W - 60, anchor="n", justify="center")
             y = c.bbox(nid)[3] + 12
 
+        # textos y botones definidos remotamente en theme.json
+        y = self.render_elements(c, W, y)
+
         # panel de opciones
+        if t.get("show_options", True):
+            self.build_options_panel(c, W, y)
+        self.build_bottom(c, W, H)
+
+    def build_options_panel(self, c, W, y):
+        t = self.theme
+        font, fg = t["font"], t["fg_color"]
         panel = tk.Frame(c, bg=t["panel_color"], padx=14, pady=10)
         tk.Checkbutton(panel, text="Modo offline (servidor no premium)", variable=self.offline,
                        bg=t["panel_color"], fg=fg, selectcolor="#ffffff",
@@ -445,6 +528,9 @@ class App(tk.Tk):
                    relief="flat").grid(row=2, column=1, sticky="w", padx=(8, 0))
         c.create_window(W // 2, y, window=panel, anchor="n")
 
+    def build_bottom(self, c, W, H):
+        t = self.theme
+        font, fg = t["font"], t["fg_color"]
         # estado, barra y botón (anclados abajo)
         self.status_id = c.create_text(W // 2, H - 84, text=self.status_text, fill=fg,
                                        font=(font, 9), anchor="s")
@@ -463,6 +549,60 @@ class App(tk.Tk):
                              width=16, pady=6,
                              state="disabled" if self.busy else "normal")
         c.create_window(W // 2, H - 16, window=self.btn, anchor="s")
+
+    # ---------- elementos dinámicos (theme.json -> "elements") ----------
+    def run_action(self, el):
+        """Solo se permiten estas acciones; cualquier otra se ignora (seguridad)."""
+        act = el.get("action")
+        if act == "open_url":
+            url = str(el.get("url", ""))
+            if url.startswith(("https://", "http://")):
+                webbrowser.open(url)
+        elif act == "open_folder":
+            if sys.platform == "win32":
+                os.startfile(str(GAME_DIR))
+        elif act == "play":
+            if not self.busy:
+                self.on_play()
+
+    def render_elements(self, c, W, y):
+        t = self.theme
+        font, fg = t["font"], t["fg_color"]
+        for el in t.get("elements", []):
+            try:
+                kind = el.get("type")
+                if kind == "text":
+                    weight = "bold" if el.get("bold") else "normal"
+                    tid = c.create_text(W // 2, y, text=str(el.get("text", "")),
+                                        fill=el.get("color", fg),
+                                        font=(font, int(el.get("size", 10)), weight),
+                                        width=W - 60, anchor="n", justify="center")
+                    y = c.bbox(tid)[3] + int(el.get("gap", 8))
+                elif kind == "buttons":
+                    btns = []
+                    for b in el.get("items", []):
+                        primary = b.get("style", "secondary") == "primary"
+                        bg = t["accent_color"] if primary else "#2a2e3a"
+                        btns.append(tk.Button(
+                            c, text=str(b.get("text", "")),
+                            command=lambda b=b: self.run_action(b),
+                            bg=bg, fg=t["button_text_color"],
+                            activebackground=bg, activeforeground=t["button_text_color"],
+                            relief="flat", cursor="hand2", font=(font, 9, "bold"),
+                            padx=10, pady=3))
+                    if not btns:
+                        continue
+                    self.update_idletasks()
+                    gap = 8
+                    total = sum(b.winfo_reqwidth() for b in btns) + gap * (len(btns) - 1)
+                    x = (W - total) // 2
+                    for b in btns:
+                        c.create_window(x, y, window=b, anchor="nw")
+                        x += b.winfo_reqwidth() + gap
+                    y += max(b.winfo_reqheight() for b in btns) + int(el.get("gap", 10))
+            except Exception:
+                continue  # un elemento mal escrito no debe romper todo el launcher
+        return y
 
     # ---------- helpers thread-safe ----------
     def set_status(self, text):
@@ -505,8 +645,48 @@ class App(tk.Tk):
         ev.wait()
         return box.get("v")
 
+    def ask_yes_no(self, title, text):
+        ev, box = threading.Event(), {}
+
+        def dialog():
+            box["v"] = messagebox.askyesno(title, text, parent=self)
+            ev.set()
+        self.after(0, dialog)
+        ev.wait()
+        return box.get("v", False)
+
+    def try_self_update(self):
+        """True si se descargó una versión nueva y el launcher se está reiniciando."""
+        try:
+            upd = check_launcher_update()
+        except Exception:
+            return False  # sin internet o API caída: seguimos normal
+        if not upd:
+            return False
+        ver, url, sha = upd
+        if not self.ask_yes_no("Actualización del launcher",
+                               f"Hay una versión nueva del launcher ({ver}).\n¿Actualizar ahora?"):
+            return False
+        self.busy = True
+        self.after(0, lambda: self.btn.config(state="disabled"))
+        try:
+            self.set_status(f"Descargando launcher {ver}...")
+            download_and_replace(url, sha, self.set_progress)
+            restart_self()
+            self.after(0, self.destroy)
+            return True
+        except Exception as e:
+            self.busy = False
+            msg = str(e)
+            self.after(0, lambda: (self.btn.config(state="normal"),
+                                   messagebox.showerror("Error", f"No se pudo actualizar el launcher: {msg}")))
+            self.set_status("Error al actualizar el launcher")
+            return False
+
     # ---------- arranque: tema + actualizaciones ----------
     def startup(self):
+        if self.try_self_update():
+            return
         theme = fetch_theme()
         sig = theme_signature(theme)
         if sig != self.sig:
@@ -571,4 +751,5 @@ class App(tk.Tk):
 
 
 if __name__ == "__main__":
+    cleanup_old_exe()
     App().mainloop()
