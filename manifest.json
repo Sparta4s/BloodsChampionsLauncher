@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -265,5 +265,13 @@
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
       "sha256": "88c6d844163c95a94d92bc6d87d9011cc840bd6207c3099a81b113d4450a3f6b"
     }
-  ]
+  ],
+  "shaderpacks": [
+    {
+      "filename": "ComplementaryReimagined_r5.10.1.zip",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/shaderpacks/ComplementaryReimagined_r5.10.1.zip",
+      "sha256": "f40440916515ce17ce51f86a974b3fcbf40b29a776138ab2d31d3a2a6cc5a928"
+    }
+  ],
+  "shader_pack": "ComplementaryReimagined_r5.10.1.zip"
 }
