@@ -1,2 +1,4 @@
 minecraft-launcher-lib>=7.0
 requests>=2.31
+nbtlib>=2.0
+pillow>=10.0
