@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -169,6 +169,11 @@
       "filename": "jei-1.20.1-forge-15.75.0.244.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/jei-1.20.1-forge-15.75.0.244.jar",
       "sha256": "55bcbee33cae77741b98f5a62a9e2085bf12a76565f0b4d035cab635fd01445c"
+    },
+    {
+      "filename": "lootr-forge-1.20-0.7.35.94.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/lootr-forge-1.20-0.7.35.94.jar",
+      "sha256": "01200ee5889e6bcc3c5fa8f32b7b49a4bd58e653699eeb655c6f2dd314e3ce51"
     },
     {
       "filename": "mezz_config-1.20.1-forge-0.7.4.jar",
