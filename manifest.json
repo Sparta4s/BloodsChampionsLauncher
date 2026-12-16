@@ -1,8 +1,249 @@
 {
-  "version": 4,
+  "version": 5,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
   "server": "BloodsChampions.aternos.me:26752",
-  "mods": []
+  "mods": [
+    {
+      "filename": "Dungeon Crawl-1.20.1-2.3.15.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/Dungeon%20Crawl-1.20.1-2.3.15.jar",
+      "sha256": "71e1b8ceaf20c3102ae42ef2761ca47f30fe4cbd20ecbb687df2ce75d1785514"
+    },
+    {
+      "filename": "Iceberg-1.20.1-forge-1.1.16.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/Iceberg-1.20.1-forge-1.1.16.jar",
+      "sha256": "2a51a2ed75669e2c413863a526456d1942a0dfef107e9cf0b773473d2a814452"
+    },
+    {
+      "filename": "Jade-1.20.1-Forge-11.13.3.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/Jade-1.20.1-Forge-11.13.3.jar",
+      "sha256": "a632c77975e5aedff6322b0072f8b0db3f5d4bf914df6bdcc87d1aea4d5f55f4"
+    },
+    {
+      "filename": "RoughlyEnoughItems-12.1.785-forge.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/RoughlyEnoughItems-12.1.785-forge.jar",
+      "sha256": "95d2b55868301c9d97dd020ce8049e59dc15cc8d9c88aa648f0bef1f30a728e3"
+    },
+    {
+      "filename": "TreeChop-1.20.1-forge-0.19.0-fixed.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/TreeChop-1.20.1-forge-0.19.0-fixed.jar",
+      "sha256": "219fbe5bf8d862dc7b524ca5a0151f66bba4d53a01010858e136a9e8c4d55d4f"
+    },
+    {
+      "filename": "[1.20.1] SecurityCraft v1.10.2.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/%5B1.20.1%5D%20SecurityCraft%20v1.10.2.1.jar",
+      "sha256": "f7c637b291cccd2c4a4f94048a6d08a48065c0618fec03043d6f9e15af27948a"
+    },
+    {
+      "filename": "ad_astra-forge-1.20.1-1.15.21.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/ad_astra-forge-1.20.1-1.15.21.jar",
+      "sha256": "d84dc1182b4c570d955df67b80703dc058ce944c7d9b0702e3577934c96d864c"
+    },
+    {
+      "filename": "appleskin-forge-mc1.20.1-2.5.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/appleskin-forge-mc1.20.1-2.5.1.jar",
+      "sha256": "e12419e43e3babc810af289403c5cd96bd7f09809b389acc6bb2f122b4b2a426"
+    },
+    {
+      "filename": "architectury-9.2.14-forge.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/architectury-9.2.14-forge.jar",
+      "sha256": "218b471d0b8a1f6cda14cfc1beb9eeb0df54304500acc6c5613d9b88ec65d9af"
+    },
+    {
+      "filename": "argonauts-forge-1.20.1-1.0.10.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/argonauts-forge-1.20.1-1.0.10.jar",
+      "sha256": "92fc6417bbba6c8d63d8f48a548f31e1760f5a3b29e4c867685dfb4dfbc3bdd3"
+    },
+    {
+      "filename": "athena-forge-1.20.1-3.1.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/athena-forge-1.20.1-3.1.1.jar",
+      "sha256": "a69c0101d3a26f879aa90945c6a7ff06f0acb52f6797a8a15ff4ddc5c761cd4d"
+    },
+    {
+      "filename": "awesomedungeonocean-fabric-1.20.1-3.3.0.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/awesomedungeonocean-fabric-1.20.1-3.3.0.jar",
+      "sha256": "2907a016302d71fb464ed9f3739232c11f615a10dade535e7a66868cf88001b1"
+    },
+    {
+      "filename": "balm-forge-1.20.1-7.3.44.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/balm-forge-1.20.1-7.3.44.jar",
+      "sha256": "ad11d968770bb1ce73377626b6f1dcd4ae6f8be1ef6f37cee9b872b8176aebd3"
+    },
+    {
+      "filename": "botarium-forge-1.20.1-2.3.4.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/botarium-forge-1.20.1-2.3.4.jar",
+      "sha256": "470810a364ff4ad4d4fcd4e55798263938fc893970eacecc58e8b741a392b1cf"
+    },
+    {
+      "filename": "cadmus-forge-1.20.1-1.0.8.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/cadmus-forge-1.20.1-1.0.8.jar",
+      "sha256": "3c362d82aeb4786675c719cf962fa266364df9a934ef6268f54c9ccd7722fb0a"
+    },
+    {
+      "filename": "chipped-forge-1.20.1-3.0.7.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/chipped-forge-1.20.1-3.0.7.jar",
+      "sha256": "300e02535342b710fb34409821de9d097b0d8b17f56a57a17d75d05c4c1c5b63"
+    },
+    {
+      "filename": "chisel-forge-2.0.0+mc1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/chisel-forge-2.0.0%2Bmc1.20.1.jar",
+      "sha256": "f6ebb48de0a954349a5f0d607f7955e898a87dae45fb7cf71878f4bac56653c1"
+    },
+    {
+      "filename": "citadel-2.4.1-1.20.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/citadel-2.4.1-1.20.jar",
+      "sha256": "b30547ef3661aac54b3370189082eca45c5927ada6af7d744d98ddc462099d87"
+    },
+    {
+      "filename": "cloth-config-11.0.99-forge.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/cloth-config-11.0.99-forge.jar",
+      "sha256": "029fe71a19485b070e6a98e3c8b5e430c7c348704dccd41d770e4b0968fe30e8"
+    },
+    {
+      "filename": "common-storage-lib-fabric-1.21.1-0.0.10.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/common-storage-lib-fabric-1.21.1-0.0.10.jar",
+      "sha256": "4906d36ff3c62df3e94255d7dae6472ac7441768e9b19e57a3d053941abf94d8"
+    },
+    {
+      "filename": "corpse-forge-1.20.1-1.0.23.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/corpse-forge-1.20.1-1.0.23.jar",
+      "sha256": "8d77c5fc8dc981c750a8e66d4665f055457f748f0ce49a303d9bc50347bdbf7c"
+    },
+    {
+      "filename": "craftingtweaks-forge-1.20.1-18.2.9.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/craftingtweaks-forge-1.20.1-18.2.9.jar",
+      "sha256": "1cc83c8c0bee73a2ffa3428ce28e3c17d7f95e26e1a820d8bd7270e0931f8974"
+    },
+    {
+      "filename": "cryonicconfig-forge-1.0.0+mc1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/cryonicconfig-forge-1.0.0%2Bmc1.20.1.jar",
+      "sha256": "51ffc8832eec0fce716ecab9cd148ca7408b63963a1728b06df45d8cfb2eb04a"
+    },
+    {
+      "filename": "curios-forge-5.14.1+1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/curios-forge-5.14.1%2B1.20.1.jar",
+      "sha256": "1e817919a35b37cf30524aaec73f0ca5130452f23f168f844854df282eb8e51f"
+    },
+    {
+      "filename": "dragonsteel-0.81.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/dragonsteel-0.81.jar",
+      "sha256": "3fe90037d651276967301d763dcf5ce0173561312da9f33cd3a56a95f61efd0e"
+    },
+    {
+      "filename": "dungeons-and-taverns-3.0.3.f[Forge].jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/dungeons-and-taverns-3.0.3.f%5BForge%5D.jar",
+      "sha256": "251b531ff2882c61a4c2eba3bd7b1683aa22b6c2d459e27bfde04a2948c99e1e"
+    },
+    {
+      "filename": "dungeons_and_combat-1.2.4-forge-1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/dungeons_and_combat-1.2.4-forge-1.20.1.jar",
+      "sha256": "8c01a97da60dbbc9772147f14f0992e9da8d46868b715dbd95477a505229b255"
+    },
+    {
+      "filename": "emi-1.1.24+1.20.1+forge.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/emi-1.1.24%2B1.20.1%2Bforge.jar",
+      "sha256": "92784dcf5222d72983a420c90f2e9240468ee0fece96f757c82d7884b6cbdb72"
+    },
+    {
+      "filename": "geckolib-forge-1.20.1-4.8.6.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/geckolib-forge-1.20.1-4.8.6.jar",
+      "sha256": "6a7b96faf47ff6f925a0934795a3a61fca098fb82881f5be5b48bb6e18ab4019"
+    },
+    {
+      "filename": "iceandfire-2.1.13-1.20.1-beta-5.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/iceandfire-2.1.13-1.20.1-beta-5.jar",
+      "sha256": "2b80245fc9b7d6fdc61d71f9892f4c6114eb7f303f65634845aaab25f84d1e82"
+    },
+    {
+      "filename": "invocore-1.20.1-4.3.2.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/invocore-1.20.1-4.3.2.jar",
+      "sha256": "a19f65285d0835ccf9c5aa7b474e5a894d52939bc4bf3de3ff2ee3878de879fd"
+    },
+    {
+      "filename": "jamlib-forge-1.3.6+1.20.1-patch.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/jamlib-forge-1.3.6%2B1.20.1-patch.1.jar",
+      "sha256": "ad71c5ad93d305fd9c1f1dcecea2b7431886452baca5b324e80ba3c1241a3e3b"
+    },
+    {
+      "filename": "jei-1.20.1-forge-15.75.0.244.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/jei-1.20.1-forge-15.75.0.244.jar",
+      "sha256": "55bcbee33cae77741b98f5a62a9e2085bf12a76565f0b4d035cab635fd01445c"
+    },
+    {
+      "filename": "mezz_config-1.20.1-forge-0.7.4.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/mezz_config-1.20.1-forge-0.7.4.jar",
+      "sha256": "53946363c89c0bc6cb164f73617a8b32e1796ed46b051abec8230ad29780d249"
+    },
+    {
+      "filename": "mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
+      "sha256": "de599bc1aa050d1673a128fc67eb30fc36115ae31c57f70f07dbf834f42e87b0"
+    },
+    {
+      "filename": "open-parties-and-claims-forge-1.20.1-0.34.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/open-parties-and-claims-forge-1.20.1-0.34.1.jar",
+      "sha256": "94f9a031068887a1bd658c70712d1b8e94a8fb6f8abc44e07196d20905336d15"
+    },
+    {
+      "filename": "resourcefulconfig-forge-1.20.1-2.1.2.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/resourcefulconfig-forge-1.20.1-2.1.2.jar",
+      "sha256": "c4aef41d50e5bb8be8609f1f89919f9caca8363365998688fb6aabac03abf428"
+    },
+    {
+      "filename": "resourcefullib-forge-1.20.1-2.1.29.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/resourcefullib-forge-1.20.1-2.1.29.jar",
+      "sha256": "b13afb95231d88e1caea5a045967e0fc291b29020b0d26ad39e6f9e9a551fee8"
+    },
+    {
+      "filename": "revive_me-1.20.1-4.9.3.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/revive_me-1.20.1-4.9.3.jar",
+      "sha256": "3afcf007db2bd3d588a17259b98f61016c6d9ec84fe29415bbf9f854945a13ab"
+    },
+    {
+      "filename": "rightclickharvest-forge-4.7.2-1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/rightclickharvest-forge-4.7.2-1.20.1.jar",
+      "sha256": "a84589c918fe3800320b3ef12663b7158711947743194e629e783a8d86a6259b"
+    },
+    {
+      "filename": "sophisticatedbackpacks-1.20.1-3.26.27.2293.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/sophisticatedbackpacks-1.20.1-3.26.27.2293.jar",
+      "sha256": "235582244381b4c84840225065e342f32f1067eefd2e75501dd5e79aaab80b6b"
+    },
+    {
+      "filename": "sophisticatedcore-1.20.1-1.5.47.2523.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/sophisticatedcore-1.20.1-1.5.47.2523.jar",
+      "sha256": "56caac9bbfe07c5e80108f9cc28561c702e9c35e45f9c41f8b42f5bcbde43259"
+    },
+    {
+      "filename": "toms_storage-1.20-1.7.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/toms_storage-1.20-1.7.1.jar",
+      "sha256": "08552be86f960111e501227707dc089c91b8a55f6c1be09baee188338576ff9b"
+    },
+    {
+      "filename": "torchmaster-20.1.9.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/torchmaster-20.1.9.jar",
+      "sha256": "7c8984a2dc11c29147d0677958e9146a18578068bc00fbfcb1cddbaa60557682"
+    },
+    {
+      "filename": "trashslot-forge-1.20.1-15.1.5.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/trashslot-forge-1.20.1-15.1.5.jar",
+      "sha256": "7f038937dffeebc3885d347c47622d504a562da0bcce7873c50f2753db0a3746"
+    },
+    {
+      "filename": "waystones-forge-1.20.1-14.1.21.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/waystones-forge-1.20.1-14.1.21.jar",
+      "sha256": "fd6fe3c645328ea7be5bc6723d02c881e34650e0cbd4527ba59e42fa4cbe3c80"
+    },
+    {
+      "filename": "xaerominimap-forge-1.20.1-26.6.0.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/xaerominimap-forge-1.20.1-26.6.0.jar",
+      "sha256": "9b39cd06094d7631c8614d172d0ba8399c71c981530af417f12a7909fcb855bd"
+    },
+    {
+      "filename": "xaeroworldmap-forge-1.20.1-1.47.0.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
+      "sha256": "88c6d844163c95a94d92bc6d87d9011cc840bd6207c3099a81b113d4450a3f6b"
+    }
+  ]
 }
