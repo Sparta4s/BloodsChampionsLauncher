@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -141,6 +141,11 @@
       "sha256": "8c01a97da60dbbc9772147f14f0992e9da8d46868b715dbd95477a505229b255"
     },
     {
+      "filename": "embeddium-0.3.31+mc1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/embeddium-0.3.31%2Bmc1.20.1.jar",
+      "sha256": "eed3d1325f2acc2fd4e69bb495e5ccb91d962126ac5330f0582ebc2a3daf47fb"
+    },
+    {
       "filename": "emi-1.1.24+1.20.1+forge.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/emi-1.1.24%2B1.20.1%2Bforge.jar",
       "sha256": "92784dcf5222d72983a420c90f2e9240468ee0fece96f757c82d7884b6cbdb72"
@@ -184,6 +189,11 @@
       "filename": "mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
       "sha256": "de599bc1aa050d1673a128fc67eb30fc36115ae31c57f70f07dbf834f42e87b0"
+    },
+    {
+      "filename": "oculus-mc1.20.1-1.8.0.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/oculus-mc1.20.1-1.8.0.jar",
+      "sha256": "0945df0cba0f62b3901dd80c3268e5311b770ece78c78037a45db12ac0425fef"
     },
     {
       "filename": "open-parties-and-claims-forge-1.20.1-0.34.1.jar",
