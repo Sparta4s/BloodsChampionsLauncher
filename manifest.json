@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -204,6 +204,11 @@
       "filename": "rightclickharvest-forge-4.7.2-1.20.1.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/rightclickharvest-forge-4.7.2-1.20.1.jar",
       "sha256": "a84589c918fe3800320b3ef12663b7158711947743194e629e783a8d86a6259b"
+    },
+    {
+      "filename": "skinrestorer-2.11.1-1.20-forge.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/skinrestorer-2.11.1-1.20-forge.jar",
+      "sha256": "4388fdf3c2f2597cea3cde483164f389ce9701a4f27aac760f0e4e5a663038fc"
     },
     {
       "filename": "sophisticatedbackpacks-1.20.1-3.26.27.2293.jar",
