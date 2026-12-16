@@ -1,5 +1,6 @@
 {
   "title": "Renacer",
+  "window_title": "BC Launcher",
   "subtitle": "BloodsChampions",
   "news": "¡Bienvenido! Pulsa JUGAR para actualizar los mods y entrar al servidor.",
   "window_size": "460x400",
@@ -13,5 +14,17 @@
   "play_text": "JUGAR",
   "background_image": "",
   "logo_image": "",
-  "logo_height": 90
+  "logo_height": 90,
+  "show_options": true,
+  "title_effect": "fire",
+  "fire": {
+    "layers": 12,
+    "embers": 36,
+    "height": 1.0,
+    "fps": 22,
+    "colors": ["#3d0900", "#8b1a00", "#d9480f", "#ff7a18", "#ffb020"],
+    "core": ["#ffd23f", "#fff7c2"],
+    "ember_colors": ["#fff1a8", "#ffb020", "#ff6a00", "#a31d05", "#2a0700"]
+  },
+  "elements": []
 }
