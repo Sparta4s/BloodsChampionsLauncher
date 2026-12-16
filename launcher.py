@@ -5,18 +5,22 @@ Launcher de Minecraft con sincronización automática de mods.
 - Se conecta directo al servidor al pulsar JUGAR
 """
 import hashlib
+import math
 import os
+import random
 import re
 import json
 import subprocess
 import sys
 import threading
+import time
 import uuid
 import webbrowser
 from pathlib import Path
 from urllib.parse import urljoin
 import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog
+from tkinter import font as tkfont
 
 import requests
 import minecraft_launcher_lib as mll
@@ -397,6 +401,7 @@ THEME_DIR.mkdir(parents=True, exist_ok=True)
 DEFAULT_THEME = {
     "title": APP_NAME,
     "window_title": APP_NAME,  # texto de la barra de título de la ventana
+    "title_effect": "fire",    # "fire" = letras en llamas, "none" = texto normal
     "subtitle": "",
     "news": "",
     "window_size": "460x400",
@@ -463,6 +468,97 @@ def theme_image_path(theme, key):
     return p if p.exists() else None
 
 
+# ---------------- Texto con letras en llamas ----------------
+def _lerp_color(c1, c2, k):
+    k = max(0.0, min(1.0, k))
+    a = [int(c1[i:i + 2], 16) for i in (1, 3, 5)]
+    b = [int(c2[i:i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(int(a[j] + (b[j] - a[j]) * k) for j in range(3))
+
+
+class FireTitle:
+    """Cada letra se dibuja en varias capas que se estiran hacia arriba y cambian de
+    color (efecto de llama), más brasas que suben y se apagan."""
+    LAYERS = 6        # más capas = llama más suave
+    EMBERS = 24       # cantidad de brasas
+    TICK_MS = 45      # ~22 fotogramas por segundo
+
+    def __init__(self, app, canvas, cx, y, text, family, size, scale):
+        self.app, self.c, self.y, self.s = app, canvas, y, scale
+        self.job = None
+        self.font = tkfont.Font(family=family, size=size, weight="bold")
+        widths = [self.font.measure(ch) for ch in text]
+        x = cx - sum(widths) / 2
+        self.letters = []  # (centro_x, ancho, [items de texto])
+        for ch, w in zip(text, widths):
+            lx = x + w / 2
+            x += w
+            if ch.strip():
+                items = [canvas.create_text(lx, y, text=ch, font=self.font, anchor="n")
+                         for _ in range(self.LAYERS)]
+                self.letters.append((lx, w, items))
+        self.embers = []
+        for _ in range(self.EMBERS):
+            oid = canvas.create_oval(0, 0, 0, 0, outline="", fill="#ff7a18")
+            e = {"id": oid}
+            self._reset_ember(e, random.random())
+            self.embers.append(e)
+        self.tick()
+
+    def _reset_ember(self, e, life_frac=1.0):
+        if self.letters:
+            lx, w, _ = random.choice(self.letters)
+        else:
+            lx, w = self.c.winfo_width() / 2, 10
+        e["x"] = lx + random.uniform(-w / 2, w / 2)
+        e["y"] = self.y + random.uniform(0, self.font.metrics("linespace") * 0.35)
+        e["vy"] = -random.uniform(0.4, 1.1) * self.s
+        e["ph"] = random.uniform(0, 6.28)
+        e["max"] = random.uniform(0.5, 1.1)
+        e["life"] = e["max"] * life_frac
+
+    def stop(self):
+        if self.job is not None:
+            try:
+                self.app.after_cancel(self.job)
+            except Exception:
+                pass
+            self.job = None
+
+    def tick(self):
+        t, s, c = time.time(), self.s, self.c
+        try:
+            for i, (lx, w, items) in enumerate(self.letters):
+                fl = (math.sin(t * 6.5 + i * 1.7) + 0.6 * math.sin(t * 10.3 + i * 2.9) + 1.6) / 3.2
+                reach = s * (5 + 9 * fl)  # cuánto se estira la llama hacia arriba
+                n = len(items)
+                for k, it in enumerate(items):
+                    frac = k / (n - 1)  # 0 = capa de atrás, 1 = capa de adelante
+                    dx = math.sin(t * 9 + i + k) * s * 1.2 * (1 - frac)
+                    c.coords(it, lx + dx, self.y - reach * (1 - frac))
+                    if k < n - 1:
+                        col = _lerp_color("#5c0e00", "#ff7a18", k / max(1, n - 2))
+                    else:
+                        col = _lerp_color("#ffb020", "#fff1a8", fl)
+                    c.itemconfigure(it, fill=col)
+            dt = self.TICK_MS / 1000
+            for e in self.embers:
+                e["life"] -= dt
+                if e["life"] <= 0:
+                    self._reset_ember(e)
+                e["x"] += math.sin(t * 7 + e["ph"]) * s * 0.5
+                e["y"] += e["vy"]
+                age = 1 - max(0.0, e["life"]) / e["max"]  # 0 = nueva, 1 = apagándose
+                r = s * (2.6 - 2.0 * age)
+                col = _lerp_color("#ffe066", "#d9480f", age * 1.6) if age < 0.62 \
+                    else _lerp_color("#d9480f", "#2a0700", (age - 0.62) / 0.38)
+                c.coords(e["id"], e["x"] - r, e["y"] - r, e["x"] + r, e["y"] + r)
+                c.itemconfigure(e["id"], fill=col)
+        except tk.TclError:
+            return  # el canvas ya no existe (se reconstruyó la interfaz)
+        self.job = self.app.after(self.TICK_MS, self.tick)
+
+
 # ---------------- Interfaz ----------------
 class App(tk.Tk):
     def __init__(self):
@@ -485,6 +581,7 @@ class App(tk.Tk):
         self._resize_job = None
         self.bar_visible = False
         self.progress = (0, 1)
+        self.fire = None
         self.build_ui()
         self.bind("<Configure>", self.on_configure)
         threading.Thread(target=self.startup, daemon=True).start()
@@ -516,6 +613,9 @@ class App(tk.Tk):
         self.s = max(0.5, min(W / W0, H / H0))
         px = self.px
         self.title(t["window_title"])
+        if self.fire:
+            self.fire.stop()
+            self.fire = None
         if self.canvas is not None:
             self.canvas.destroy()
         c = tk.Canvas(self, width=W, height=H, bg=t["bg_color"], highlightthickness=0)
@@ -555,7 +655,11 @@ class App(tk.Tk):
             except Exception:
                 pass
         if not logo_ok:
-            c.create_text(W // 2, y, text=t["title"], fill=fg, font=(font, px(22), "bold"), anchor="n")
+            if t.get("title_effect", "fire") == "fire":
+                y += px(12)  # espacio para que se vean las llamas
+                self.fire = FireTitle(self, c, W // 2, y, t["title"], font, px(22), self.s)
+            else:
+                c.create_text(W // 2, y, text=t["title"], fill=fg, font=(font, px(22), "bold"), anchor="n")
             y += px(48)
         if t["subtitle"]:
             c.create_text(W // 2, y, text=t["subtitle"], fill=muted, font=(font, px(10)), anchor="n")
