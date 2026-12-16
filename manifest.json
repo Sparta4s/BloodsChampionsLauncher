@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -19,6 +19,11 @@
       "filename": "Jade-1.20.1-Forge-11.13.3.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/Jade-1.20.1-Forge-11.13.3.jar",
       "sha256": "a632c77975e5aedff6322b0072f8b0db3f5d4bf914df6bdcc87d1aea4d5f55f4"
+    },
+    {
+      "filename": "OptiFine_1.20.1_HD_U_I6.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/OptiFine_1.20.1_HD_U_I6.jar",
+      "sha256": "0b67cb670aedf2e55a982f3d52b6d53e46791a0c984aa1d2ee58100fc9bfc650"
     },
     {
       "filename": "RoughlyEnoughItems-12.1.785-forge.jar",
