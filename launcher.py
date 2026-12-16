@@ -19,6 +19,7 @@ from tkinter import ttk, messagebox, simpledialog
 
 import requests
 import minecraft_launcher_lib as mll
+from PIL import Image, ImageTk
 
 # Con --noconsole stdout/stderr son None y algunas librerías fallan
 if sys.stdout is None:
@@ -174,6 +175,34 @@ def offline_uuid(name):
     return str(uuid.uuid3(uuid.NAMESPACE_OID, "OfflinePlayer:" + name))
 
 
+
+def ensure_server_entry(manifest, status):
+    """Agrega el servidor a la lista de Multijugador (servers.dat) si no existe."""
+    server = manifest.get("server")
+    if not server:
+        return
+    name = manifest.get("server_name") or APP_NAME
+    path = GAME_DIR / "servers.dat"
+    try:
+        import nbtlib
+        from nbtlib import tag
+        if path.exists():
+            f = nbtlib.load(str(path), gzipped=False)
+        else:
+            f = nbtlib.File({"servers": tag.List[tag.Compound]([])})
+        if "servers" not in f:
+            f["servers"] = tag.List[tag.Compound]([])
+        servers = f["servers"]
+        for entry in servers:
+            if str(entry.get("ip", "")) == server:
+                entry["name"] = tag.String(name)
+                break
+        else:
+            servers.insert(0, tag.Compound({"name": tag.String(name), "ip": tag.String(server)}))
+        f.save(str(path), gzipped=False)
+    except Exception as e:
+        status(f"No se pudo agregar el servidor a la lista: {e}")
+
 # ---------------- Lanzar ----------------
 def launch(version_id, manifest, account, ram_mb):
     options = {
@@ -186,7 +215,7 @@ def launch(version_id, manifest, account, ram_mb):
     cmd = mll.command.get_minecraft_command(version_id, str(GAME_DIR), options)
 
     server = manifest.get("server")
-    if server:
+    if server and manifest.get("auto_join", True):
         try:
             parts = tuple(int(x) for x in manifest["minecraft_version"].split(".")[:2])
         except ValueError:
@@ -203,48 +232,220 @@ def launch(version_id, manifest, account, ram_mb):
     subprocess.Popen(cmd, cwd=str(GAME_DIR), **kwargs)
 
 
+# ---------------- Tema (apariencia remota) ----------------
+THEME_URL = urljoin(MANIFEST_URL, "theme.json")
+THEME_DIR = BASE / "theme"
+THEME_DIR.mkdir(parents=True, exist_ok=True)
+
+DEFAULT_THEME = {
+    "title": APP_NAME,
+    "subtitle": "",
+    "news": "",
+    "window_size": "460x400",
+    "bg_color": "#14161c",
+    "panel_color": "#1d2029",
+    "fg_color": "#ffffff",
+    "muted_color": "#9aa0ad",
+    "accent_color": "#c0392b",
+    "button_text_color": "#ffffff",
+    "font": "Segoe UI",
+    "play_text": "JUGAR",
+    "background_image": "",
+    "logo_image": "",
+    "logo_height": 90,
+}
+
+
+def load_cached_theme():
+    t = dict(DEFAULT_THEME)
+    t.update(load_json(THEME_DIR / "theme.json", {}))
+    return t
+
+
+def fetch_theme():
+    """Descarga theme.json y sus imágenes; si no hay internet usa lo guardado."""
+    try:
+        r = requests.get(THEME_URL, timeout=10)
+        r.raise_for_status()
+        remote = r.json()
+    except Exception:
+        return load_cached_theme()
+    theme = dict(DEFAULT_THEME)
+    theme.update(remote)
+    for key in ("background_image", "logo_image"):
+        rel = theme.get(key)
+        if not rel:
+            continue
+        try:
+            rr = requests.get(urljoin(THEME_URL, rel), timeout=15)
+            rr.raise_for_status()
+            (THEME_DIR / Path(rel).name).write_bytes(rr.content)
+        except Exception:
+            pass
+    save_json(THEME_DIR / "theme.json", remote)
+    return theme
+
+
+def theme_signature(theme):
+    h = hashlib.sha256(json.dumps(theme, sort_keys=True).encode())
+    for key in ("background_image", "logo_image"):
+        if theme.get(key):
+            p = THEME_DIR / Path(theme[key]).name
+            if p.exists():
+                h.update(p.read_bytes())
+    return h.hexdigest()
+
+
+def theme_image_path(theme, key):
+    if not theme.get(key):
+        return None
+    p = THEME_DIR / Path(theme[key]).name
+    return p if p.exists() else None
+
+
 # ---------------- Interfaz ----------------
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title(f"{APP_NAME} Launcher")
-        self.geometry("460x330")
         self.resizable(False, False)
-        self.cfg = load_json(CONFIG_FILE, {"ram": 4096, "offline": True, "nick": "Jugador"})
-
-        ttk.Label(self, text=APP_NAME, font=("Segoe UI", 20, "bold")).pack(pady=(14, 4))
-        self.info = ttk.Label(self, text="Consultando servidor...")
-        self.info.pack()
-
-        frm = ttk.Frame(self)
-        frm.pack(pady=10)
+        self.cfg = load_json(CONFIG_FILE, {})
+        self.cfg.setdefault("ram", 4096)
+        self.cfg.setdefault("offline", True)
+        self.cfg.setdefault("nick", "Jugador")
         self.offline = tk.BooleanVar(value=self.cfg["offline"])
-        ttk.Checkbutton(frm, text="Modo offline (servidor no premium)",
-                        variable=self.offline).grid(row=0, column=0, columnspan=2, sticky="w")
-        ttk.Label(frm, text="Nick (offline):").grid(row=1, column=0, sticky="w")
         self.nick = tk.StringVar(value=self.cfg["nick"])
-        ttk.Entry(frm, textvariable=self.nick, width=22).grid(row=1, column=1, pady=2)
-        ttk.Label(frm, text="RAM (MB):").grid(row=2, column=0, sticky="w")
         self.ram = tk.IntVar(value=self.cfg["ram"])
-        ttk.Spinbox(frm, from_=1024, to=16384, increment=512,
-                    textvariable=self.ram, width=10).grid(row=2, column=1, sticky="w", pady=2)
+        self.busy = False
+        self.info_text = "Consultando servidor..."
+        self.status_text = "Listo"
+        self.theme = load_cached_theme()
+        self.sig = theme_signature(self.theme)
+        self.canvas = None
+        self.build_ui()
+        threading.Thread(target=self.startup, daemon=True).start()
 
-        self.bar = ttk.Progressbar(self, length=400)
-        self.bar.pack(pady=8)
-        self.status = ttk.Label(self, text="Listo")
-        self.status.pack()
-        self.btn = ttk.Button(self, text="JUGAR", command=self.on_play)
-        self.btn.pack(pady=12, ipadx=30, ipady=6)
+    # ---------- construcción de la interfaz ----------
+    def build_ui(self):
+        t = self.theme
+        try:
+            W, H = (int(x) for x in t["window_size"].lower().split("x"))
+        except Exception:
+            W, H = 460, 400
+        self.title(t["title"])
+        self.geometry(f"{W}x{H}")
+        if self.canvas is not None:
+            self.canvas.destroy()
+        c = tk.Canvas(self, width=W, height=H, bg=t["bg_color"], highlightthickness=0)
+        c.pack()
+        self.canvas = c
+        self._imgs = []
+        font, fg, muted = t["font"], t["fg_color"], t["muted_color"]
 
-        threading.Thread(target=self.check_updates, daemon=True).start()
+        # fondo
+        p = theme_image_path(t, "background_image")
+        if p:
+            try:
+                img = Image.open(p).convert("RGB")
+                k = max(W / img.width, H / img.height)
+                img = img.resize((int(img.width * k) + 1, int(img.height * k) + 1), Image.LANCZOS)
+                l, tp = (img.width - W) // 2, (img.height - H) // 2
+                ph = ImageTk.PhotoImage(img.crop((l, tp, l + W, tp + H)))
+                self._imgs.append(ph)
+                c.create_image(0, 0, image=ph, anchor="nw")
+            except Exception:
+                pass
 
-    # helpers thread-safe
-    def set_status(self, t):
-        self.after(0, lambda: self.status.config(text=t))
+        # logo o título
+        y = 18
+        logo_ok = False
+        p = theme_image_path(t, "logo_image")
+        if p:
+            try:
+                img = Image.open(p).convert("RGBA")
+                k = min(int(t["logo_height"]) / img.height, (W - 40) / img.width)
+                img = img.resize((max(1, int(img.width * k)), max(1, int(img.height * k))), Image.LANCZOS)
+                ph = ImageTk.PhotoImage(img)
+                self._imgs.append(ph)
+                c.create_image(W // 2, y, image=ph, anchor="n")
+                y += img.height + 8
+                logo_ok = True
+            except Exception:
+                pass
+        if not logo_ok:
+            c.create_text(W // 2, y, text=t["title"], fill=fg, font=(font, 22, "bold"), anchor="n")
+            y += 48
+        if t["subtitle"]:
+            c.create_text(W // 2, y, text=t["subtitle"], fill=muted, font=(font, 10), anchor="n")
+            y += 24
+        self.info_id = c.create_text(W // 2, y, text=self.info_text, fill=muted,
+                                     font=(font, 9), anchor="n")
+        y += 26
+        if t["news"]:
+            nid = c.create_text(W // 2, y, text=t["news"], fill=fg, font=(font, 10),
+                                width=W - 60, anchor="n", justify="center")
+            y = c.bbox(nid)[3] + 12
+
+        # panel de opciones
+        panel = tk.Frame(c, bg=t["panel_color"], padx=14, pady=10)
+        tk.Checkbutton(panel, text="Modo offline (servidor no premium)", variable=self.offline,
+                       bg=t["panel_color"], fg=fg, selectcolor="#ffffff",
+                       activebackground=t["panel_color"], activeforeground=fg,
+                       font=(font, 9)).grid(row=0, column=0, columnspan=2, sticky="w")
+        tk.Label(panel, text="Nick (offline):", bg=t["panel_color"], fg=fg,
+                 font=(font, 9)).grid(row=1, column=0, sticky="w", pady=3)
+        tk.Entry(panel, textvariable=self.nick, width=22, bg="#2a2e3a", fg=fg,
+                 insertbackground=fg, relief="flat").grid(row=1, column=1, padx=(8, 0))
+        tk.Label(panel, text="RAM (MB):", bg=t["panel_color"], fg=fg,
+                 font=(font, 9)).grid(row=2, column=0, sticky="w", pady=3)
+        tk.Spinbox(panel, from_=1024, to=16384, increment=512, textvariable=self.ram,
+                   width=10, bg="#2a2e3a", fg=fg, buttonbackground="#2a2e3a",
+                   relief="flat").grid(row=2, column=1, sticky="w", padx=(8, 0))
+        c.create_window(W // 2, y, window=panel, anchor="n")
+
+        # estado, barra y botón (anclados abajo)
+        self.status_id = c.create_text(W // 2, H - 84, text=self.status_text, fill=fg,
+                                       font=(font, 9), anchor="s")
+        style = ttk.Style(self)
+        style.theme_use("clam")
+        style.configure("BC.Horizontal.TProgressbar", troughcolor=t["panel_color"],
+                        background=t["accent_color"], bordercolor=t["panel_color"],
+                        lightcolor=t["accent_color"], darkcolor=t["accent_color"])
+        self.bar = ttk.Progressbar(c, length=W - 60, style="BC.Horizontal.TProgressbar")
+        c.create_window(W // 2, H - 66, window=self.bar, anchor="s")
+        self.btn = tk.Button(c, text=t["play_text"], command=self.on_play,
+                             bg=t["accent_color"], fg=t["button_text_color"],
+                             activebackground=t["accent_color"],
+                             activeforeground=t["button_text_color"],
+                             relief="flat", font=(font, 13, "bold"), cursor="hand2",
+                             width=16, pady=6,
+                             state="disabled" if self.busy else "normal")
+        c.create_window(W // 2, H - 16, window=self.btn, anchor="s")
+
+    # ---------- helpers thread-safe ----------
+    def set_status(self, text):
+        def f():
+            self.status_text = text
+            try:
+                self.canvas.itemconfig(self.status_id, text=text)
+            except Exception:
+                pass
+        self.after(0, f)
+
+    def set_info(self, text):
+        def f():
+            self.info_text = text
+            try:
+                self.canvas.itemconfig(self.info_id, text=text)
+            except Exception:
+                pass
+        self.after(0, f)
 
     def set_progress(self, v, total):
         def f():
-            self.bar.config(maximum=max(total, 1), value=v)
+            try:
+                self.bar.config(maximum=max(total, 1), value=v)
+            except Exception:
+                pass
         self.after(0, f)
 
     def ask_url(self):
@@ -261,19 +462,34 @@ class App(tk.Tk):
         ev.wait()
         return box.get("v")
 
+    # ---------- arranque: tema + actualizaciones ----------
+    def startup(self):
+        theme = fetch_theme()
+        sig = theme_signature(theme)
+        if sig != self.sig:
+            self.after(0, lambda: self.apply_theme(theme, sig))
+        self.check_updates()
+
+    def apply_theme(self, theme, sig):
+        if self.busy:
+            return
+        self.theme, self.sig = theme, sig
+        self.build_ui()
+
     def check_updates(self):
         try:
             m = fetch_manifest()
             state = load_json(STATE_FILE, {})
-            new = state.get("manifest_version") != m.get("version")
-            txt = f"MC {m['minecraft_version']} · {m.get('loader','fabric')} · {len(m.get('mods', []))} mods"
-            if new:
+            txt = f"MC {m['minecraft_version']} · {m.get('loader', 'fabric')} · {len(m.get('mods', []))} mods"
+            if state.get("manifest_version") != m.get("version"):
                 txt += "  — ¡actualización disponible!"
-            self.after(0, lambda: self.info.config(text=txt))
+            self.set_info(txt)
         except Exception as e:
-            self.after(0, lambda: self.info.config(text=f"Sin conexión al manifest: {e}"))
+            self.set_info(f"Sin conexión al manifest: {e}")
 
+    # ---------- jugar ----------
     def on_play(self):
+        self.busy = True
         self.btn.config(state="disabled")
         self.cfg.update(ram=self.ram.get(), offline=self.offline.get(), nick=self.nick.get())
         save_json(CONFIG_FILE, self.cfg)
@@ -297,13 +513,16 @@ class App(tk.Tk):
             version_id = ensure_game(manifest, self.set_status, self.set_progress)
             sync_mods(manifest, self.set_status, self.set_progress)
 
+            ensure_server_entry(manifest, self.set_status)
             self.set_status("Iniciando Minecraft...")
             launch(version_id, manifest, account, self.cfg["ram"])
-            self.set_status("¡Juego iniciado! Entrando al servidor...")
+            self.set_status("¡Juego iniciado!")
         except Exception as e:
-            self.after(0, lambda: messagebox.showerror("Error", str(e)))
+            msg = str(e)
+            self.after(0, lambda: messagebox.showerror("Error", msg))
             self.set_status("Error")
         finally:
+            self.busy = False
             self.after(0, lambda: self.btn.config(state="normal"))
 
 
