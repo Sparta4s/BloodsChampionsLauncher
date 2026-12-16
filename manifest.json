@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 14,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -141,6 +141,11 @@
       "sha256": "8c01a97da60dbbc9772147f14f0992e9da8d46868b715dbd95477a505229b255"
     },
     {
+      "filename": "embeddium-0.3.31+mc1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/embeddium-0.3.31%2Bmc1.20.1.jar",
+      "sha256": "eed3d1325f2acc2fd4e69bb495e5ccb91d962126ac5330f0582ebc2a3daf47fb"
+    },
+    {
       "filename": "emi-1.1.24+1.20.1+forge.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/emi-1.1.24%2B1.20.1%2Bforge.jar",
       "sha256": "92784dcf5222d72983a420c90f2e9240468ee0fece96f757c82d7884b6cbdb72"
@@ -184,6 +189,11 @@
       "filename": "mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
       "sha256": "de599bc1aa050d1673a128fc67eb30fc36115ae31c57f70f07dbf834f42e87b0"
+    },
+    {
+      "filename": "oculus-mc1.20.1-1.8.0.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/oculus-mc1.20.1-1.8.0.jar",
+      "sha256": "0945df0cba0f62b3901dd80c3268e5311b770ece78c78037a45db12ac0425fef"
     },
     {
       "filename": "open-parties-and-claims-forge-1.20.1-0.34.1.jar",
@@ -255,5 +265,21 @@
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/xaeroworldmap-forge-1.20.1-1.47.0.jar",
       "sha256": "88c6d844163c95a94d92bc6d87d9011cc840bd6207c3099a81b113d4450a3f6b"
     }
-  ]
+  ],
+  "shaderpacks": [
+    {
+      "filename": "ComplementaryReimagined_r5.10.1.zip",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/shaderpacks/ComplementaryReimagined_r5.10.1.zip",
+      "sha256": "f40440916515ce17ce51f86a974b3fcbf40b29a776138ab2d31d3a2a6cc5a928"
+    }
+  ],
+  "shader_pack": "ComplementaryReimagined_r5.10.1.zip",
+  "resourcepacks": [
+    {
+      "filename": "ThalyrusII_v0.5a_1.20.1.zip",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/resourcepacks/ThalyrusII_v0.5a_1.20.1.zip",
+      "sha256": "429a4dd0c82001f28021db258dd3d7824d934f4fb9e936ff9d9ac9b867311e86"
+    }
+  ],
+  "resource_pack": "ThalyrusII_v0.5a_1.20.1.zip"
 }

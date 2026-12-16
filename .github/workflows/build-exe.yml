@@ -13,8 +13,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Poner la versión del tag en el código
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: sed -i "s/^APP_VERSION = .*/APP_VERSION = \"${GITHUB_REF_NAME#v}\"/" launcher.py
       - run: pip install -r requirements.txt pyinstaller
       - run: pyinstaller --onefile --noconsole --name BCLauncher launcher.py
+      - name: Calcular SHA-256
+        shell: bash
+        run: cd dist && sha256sum BCLauncher.exe > BCLauncher.exe.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: launcher-exe
@@ -22,4 +29,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: dist/BCLauncher.exe
+          files: |
+            dist/BCLauncher.exe
+            dist/BCLauncher.exe.sha256
