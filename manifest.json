@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -273,5 +273,13 @@
       "sha256": "f40440916515ce17ce51f86a974b3fcbf40b29a776138ab2d31d3a2a6cc5a928"
     }
   ],
-  "shader_pack": "ComplementaryReimagined_r5.10.1.zip"
+  "shader_pack": "ComplementaryReimagined_r5.10.1.zip",
+  "resourcepacks": [
+    {
+      "filename": "ThalyrusII_v0.5a_1.20.1.zip",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/resourcepacks/ThalyrusII_v0.5a_1.20.1.zip",
+      "sha256": "429a4dd0c82001f28021db258dd3d7824d934f4fb9e936ff9d9ac9b867311e86"
+    }
+  ],
+  "resource_pack": "ThalyrusII_v0.5a_1.20.1.zip"
 }
