@@ -35,6 +35,7 @@ CLIENT_ID = "TU_AZURE_CLIENT_ID"                         # Ver README (login Mic
 REDIRECT_URI = "http://localhost"
 APP_VERSION = "1.0.0"  # el workflow lo reemplaza con el nombre del tag al compilar
 UPDATE_API = "https://api.github.com/repos/Sparta4s/BloodsChampionsLauncher/releases/latest"
+UI_SCALE = 2.5  # tamaño de la interfaz respecto al original (se reduce sola si la pantalla es pequeña)
 EXE_ASSET = "BCLauncher.exe"  # nombre del .exe subido a la Release (ver build-exe.yml)
 # ============================================
 
@@ -426,9 +427,7 @@ class App(tk.Tk):
         self.resizable(False, False)
         self.cfg = load_json(CONFIG_FILE, {})
         self.cfg.setdefault("ram", 4096)
-        self.cfg.setdefault("offline", True)
         self.cfg.setdefault("nick", "Jugador")
-        self.offline = tk.BooleanVar(value=self.cfg["offline"])
         self.nick = tk.StringVar(value=self.cfg["nick"])
         self.ram = tk.IntVar(value=self.cfg["ram"])
         self.busy = False
@@ -437,18 +436,29 @@ class App(tk.Tk):
         self.theme = load_cached_theme()
         self.sig = theme_signature(self.theme)
         self.canvas = None
+        self.s = 1.0
+        self._size = None
         self.build_ui()
         threading.Thread(target=self.startup, daemon=True).start()
 
     # ---------- construcción de la interfaz ----------
+    def px(self, n):
+        return int(n * self.s)
+
     def build_ui(self):
         t = self.theme
         try:
-            W, H = (int(x) for x in t["window_size"].lower().split("x"))
+            W0, H0 = (int(x) for x in t["window_size"].lower().split("x"))
         except Exception:
-            W, H = 460, 400
+            W0, H0 = 460, 400
+        sw, sh = self.winfo_screenwidth(), self.winfo_screenheight()
+        self.s = max(0.5, min(UI_SCALE, (sh - 80) / H0, (sw - 40) / W0))
+        px = self.px
+        W, H = px(W0), px(H0)
         self.title(t["title"])
-        self.geometry(f"{W}x{H}")
+        if self._size != (W, H):  # centrar al abrir (o si cambia el tamaño)
+            self._size = (W, H)
+            self.geometry(f"{W}x{H}+{(sw - W) // 2}+{max(0, (sh - H) // 2 - 20)}")
         if self.canvas is not None:
             self.canvas.destroy()
         c = tk.Canvas(self, width=W, height=H, bg=t["bg_color"], highlightthickness=0)
@@ -472,83 +482,82 @@ class App(tk.Tk):
                 pass
 
         # logo o título
-        y = 18
+        y = px(18)
         logo_ok = False
         p = theme_image_path(t, "logo_image")
         if p:
             try:
                 img = Image.open(p).convert("RGBA")
-                k = min(int(t["logo_height"]) / img.height, (W - 40) / img.width)
+                k = min(px(int(t["logo_height"])) / img.height, (W - px(40)) / img.width)
                 img = img.resize((max(1, int(img.width * k)), max(1, int(img.height * k))), Image.LANCZOS)
                 ph = ImageTk.PhotoImage(img)
                 self._imgs.append(ph)
                 c.create_image(W // 2, y, image=ph, anchor="n")
-                y += img.height + 8
+                y += img.height + px(8)
                 logo_ok = True
             except Exception:
                 pass
         if not logo_ok:
-            c.create_text(W // 2, y, text=t["title"], fill=fg, font=(font, 22, "bold"), anchor="n")
-            y += 48
+            c.create_text(W // 2, y, text=t["title"], fill=fg, font=(font, px(22), "bold"), anchor="n")
+            y += px(48)
         if t["subtitle"]:
-            c.create_text(W // 2, y, text=t["subtitle"], fill=muted, font=(font, 10), anchor="n")
-            y += 24
+            c.create_text(W // 2, y, text=t["subtitle"], fill=muted, font=(font, px(10)), anchor="n")
+            y += px(24)
         self.info_id = c.create_text(W // 2, y, text=self.info_text, fill=muted,
-                                     font=(font, 9), anchor="n")
-        y += 26
+                                     font=(font, px(9)), anchor="n")
+        y += px(26)
         if t["news"]:
-            nid = c.create_text(W // 2, y, text=t["news"], fill=fg, font=(font, 10),
-                                width=W - 60, anchor="n", justify="center")
-            y = c.bbox(nid)[3] + 12
+            nid = c.create_text(W // 2, y, text=t["news"], fill=fg, font=(font, px(10)),
+                                width=W - px(60), anchor="n", justify="center")
+            y = c.bbox(nid)[3] + px(12)
 
         # textos y botones definidos remotamente en theme.json
         y = self.render_elements(c, W, y)
 
-        # panel de opciones
+        # panel de opciones (nick y RAM)
         if t.get("show_options", True):
             self.build_options_panel(c, W, y)
         self.build_bottom(c, W, H)
 
     def build_options_panel(self, c, W, y):
-        t = self.theme
+        t, px = self.theme, self.px
         font, fg = t["font"], t["fg_color"]
-        panel = tk.Frame(c, bg=t["panel_color"], padx=14, pady=10)
-        tk.Checkbutton(panel, text="Modo offline (servidor no premium)", variable=self.offline,
-                       bg=t["panel_color"], fg=fg, selectcolor="#ffffff",
-                       activebackground=t["panel_color"], activeforeground=fg,
-                       font=(font, 9)).grid(row=0, column=0, columnspan=2, sticky="w")
-        tk.Label(panel, text="Nick (offline):", bg=t["panel_color"], fg=fg,
-                 font=(font, 9)).grid(row=1, column=0, sticky="w", pady=3)
+        panel = tk.Frame(c, bg=t["panel_color"], padx=px(14), pady=px(10))
+        tk.Label(panel, text="Nick:", bg=t["panel_color"], fg=fg,
+                 font=(font, px(9))).grid(row=0, column=0, sticky="w", pady=px(3))
         tk.Entry(panel, textvariable=self.nick, width=22, bg="#2a2e3a", fg=fg,
-                 insertbackground=fg, relief="flat").grid(row=1, column=1, padx=(8, 0))
+                 insertbackground=fg, relief="flat", font=(font, px(9))
+                 ).grid(row=0, column=1, padx=(px(8), 0))
         tk.Label(panel, text="RAM (MB):", bg=t["panel_color"], fg=fg,
-                 font=(font, 9)).grid(row=2, column=0, sticky="w", pady=3)
+                 font=(font, px(9))).grid(row=1, column=0, sticky="w", pady=px(3))
         tk.Spinbox(panel, from_=1024, to=16384, increment=512, textvariable=self.ram,
                    width=10, bg="#2a2e3a", fg=fg, buttonbackground="#2a2e3a",
-                   relief="flat").grid(row=2, column=1, sticky="w", padx=(8, 0))
+                   relief="flat", font=(font, px(9))
+                   ).grid(row=1, column=1, sticky="w", padx=(px(8), 0))
         c.create_window(W // 2, y, window=panel, anchor="n")
 
     def build_bottom(self, c, W, H):
-        t = self.theme
+        t, px = self.theme, self.px
         font, fg = t["font"], t["fg_color"]
         # estado, barra y botón (anclados abajo)
-        self.status_id = c.create_text(W // 2, H - 84, text=self.status_text, fill=fg,
-                                       font=(font, 9), anchor="s")
+        self.status_id = c.create_text(W // 2, H - px(84), text=self.status_text, fill=fg,
+                                       font=(font, px(9)), anchor="s")
         style = ttk.Style(self)
         style.theme_use("clam")
         style.configure("BC.Horizontal.TProgressbar", troughcolor=t["panel_color"],
                         background=t["accent_color"], bordercolor=t["panel_color"],
-                        lightcolor=t["accent_color"], darkcolor=t["accent_color"])
-        self.bar = ttk.Progressbar(c, length=W - 60, style="BC.Horizontal.TProgressbar")
-        c.create_window(W // 2, H - 66, window=self.bar, anchor="s")
+                        lightcolor=t["accent_color"], darkcolor=t["accent_color"],
+                        thickness=px(14))
+        self.bar = ttk.Progressbar(c, length=W - px(60), style="BC.Horizontal.TProgressbar")
+        c.create_window(W // 2, H - px(66), window=self.bar, anchor="s")
         self.btn = tk.Button(c, text=t["play_text"], command=self.on_play,
                              bg=t["accent_color"], fg=t["button_text_color"],
                              activebackground=t["accent_color"],
                              activeforeground=t["button_text_color"],
-                             relief="flat", font=(font, 13, "bold"), cursor="hand2",
-                             width=16, pady=6,
+                             relief="flat", font=(font, px(13), "bold"), cursor="hand2",
+                             width=16, pady=px(6),
                              state="disabled" if self.busy else "normal")
-        c.create_window(W // 2, H - 16, window=self.btn, anchor="s")
+        c.create_window(W // 2, H - px(16), window=self.btn, anchor="s")
 
     # ---------- elementos dinámicos (theme.json -> "elements") ----------
     def run_action(self, el):
@@ -566,7 +575,7 @@ class App(tk.Tk):
                 self.on_play()
 
     def render_elements(self, c, W, y):
-        t = self.theme
+        t, px = self.theme, self.px
         font, fg = t["font"], t["fg_color"]
         for el in t.get("elements", []):
             try:
@@ -575,9 +584,9 @@ class App(tk.Tk):
                     weight = "bold" if el.get("bold") else "normal"
                     tid = c.create_text(W // 2, y, text=str(el.get("text", "")),
                                         fill=el.get("color", fg),
-                                        font=(font, int(el.get("size", 10)), weight),
-                                        width=W - 60, anchor="n", justify="center")
-                    y = c.bbox(tid)[3] + int(el.get("gap", 8))
+                                        font=(font, px(int(el.get("size", 10))), weight),
+                                        width=W - px(60), anchor="n", justify="center")
+                    y = c.bbox(tid)[3] + px(int(el.get("gap", 8)))
                 elif kind == "buttons":
                     btns = []
                     for b in el.get("items", []):
@@ -588,18 +597,18 @@ class App(tk.Tk):
                             command=lambda b=b: self.run_action(b),
                             bg=bg, fg=t["button_text_color"],
                             activebackground=bg, activeforeground=t["button_text_color"],
-                            relief="flat", cursor="hand2", font=(font, 9, "bold"),
-                            padx=10, pady=3))
+                            relief="flat", cursor="hand2", font=(font, px(9), "bold"),
+                            padx=px(10), pady=px(3)))
                     if not btns:
                         continue
                     self.update_idletasks()
-                    gap = 8
+                    gap = px(8)
                     total = sum(b.winfo_reqwidth() for b in btns) + gap * (len(btns) - 1)
                     x = (W - total) // 2
                     for b in btns:
                         c.create_window(x, y, window=b, anchor="nw")
                         x += b.winfo_reqwidth() + gap
-                    y += max(b.winfo_reqheight() for b in btns) + int(el.get("gap", 10))
+                    y += max(b.winfo_reqheight() for b in btns) + px(int(el.get("gap", 10)))
             except Exception:
                 continue  # un elemento mal escrito no debe romper todo el launcher
         return y
@@ -714,7 +723,7 @@ class App(tk.Tk):
     def on_play(self):
         self.busy = True
         self.btn.config(state="disabled")
-        self.cfg.update(ram=self.ram.get(), offline=self.offline.get(), nick=self.nick.get())
+        self.cfg.update(ram=self.ram.get(), nick=self.nick.get())
         save_json(CONFIG_FILE, self.cfg)
         threading.Thread(target=self.run_flow, daemon=True).start()
 
@@ -723,15 +732,8 @@ class App(tk.Tk):
             self.set_status("Comprobando actualizaciones...")
             manifest = fetch_manifest()
 
-            if self.cfg["offline"]:
-                name = self.cfg["nick"].strip() or "Jugador"
-                account = {"name": name, "id": offline_uuid(name), "token": "0"}
-            else:
-                self.set_status("Iniciando sesión...")
-                res = microsoft_login(self.cfg, self.ask_url)
-                self.cfg["refresh_token"] = res.get("refresh_token")
-                save_json(CONFIG_FILE, self.cfg)
-                account = {"name": res["name"], "id": res["id"], "token": res["access_token"]}
+            name = self.cfg["nick"].strip() or "Jugador"
+            account = {"name": name, "id": offline_uuid(name), "token": "0"}
 
             version_id = ensure_game(manifest, self.set_status, self.set_progress)
             sync_mods(manifest, self.set_status, self.set_progress)
