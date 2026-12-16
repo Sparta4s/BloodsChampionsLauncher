@@ -69,29 +69,28 @@ def fetch_manifest():
     return r.json()
 
 
-def sync_mods(manifest, status, progress):
-    """Descarga mods nuevos/cambiados y borra los que ya no están en el manifest."""
-    state = load_json(STATE_FILE, {"managed": []})
-    mods = manifest.get("mods", [])
-    wanted = {m["filename"] for m in mods}
+def sync_files(entries, dest_dir, state_key, status, progress, label):
+    """Descarga/actualiza archivos de una lista y borra los gestionados que ya no están."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    state = load_json(STATE_FILE, {})
+    wanted = {m["filename"] for m in entries}
 
-    # Borrar mods gestionados que ya no existen en el manifest
-    for name in state.get("managed", []):
+    for name in state.get(state_key, []):
         if name not in wanted:
-            p = MODS_DIR / name
+            p = dest_dir / name
             if p.exists():
-                status(f"Eliminando mod antiguo: {name}")
+                status(f"Eliminando {label} antiguo: {name}")
                 p.unlink()
 
-    total = len(mods)
-    for i, mod in enumerate(mods, 1):
-        dest = MODS_DIR / mod["filename"]
-        expected = mod.get("sha256", "").lower()
+    total = len(entries)
+    for i, item in enumerate(entries, 1):
+        dest = dest_dir / item["filename"]
+        expected = item.get("sha256", "").lower()
         progress(i - 1, total)
         if dest.exists() and (not expected or sha256_of(dest) == expected):
             continue
-        status(f"Descargando mod {i}/{total}: {mod['filename']}")
-        url = urljoin(MANIFEST_URL, mod["url"])
+        status(f"Descargando {label} {i}/{total}: {item['filename']}")
+        url = urljoin(MANIFEST_URL, item["url"])
         tmp = dest.with_suffix(dest.suffix + ".part")
         with requests.get(url, stream=True, timeout=30) as r:
             r.raise_for_status()
@@ -100,12 +99,56 @@ def sync_mods(manifest, status, progress):
                     f.write(chunk)
         if expected and sha256_of(tmp) != expected:
             tmp.unlink(missing_ok=True)
-            raise RuntimeError(f"Hash incorrecto en {mod['filename']}")
+            raise RuntimeError(f"Hash incorrecto en {item['filename']}")
         tmp.replace(dest)
     progress(total, total)
 
-    state["managed"] = sorted(wanted)
+    state = load_json(STATE_FILE, {})
+    state[state_key] = sorted(wanted)
+    save_json(STATE_FILE, state)
+
+
+def sync_mods(manifest, status, progress):
+    sync_files(manifest.get("mods", []), MODS_DIR, "managed", status, progress, "mod")
+    state = load_json(STATE_FILE, {})
     state["manifest_version"] = manifest.get("version")
+    save_json(STATE_FILE, state)
+
+
+def sync_shaders(manifest, status, progress):
+    """Sincroniza la carpeta shaderpacks y deja seleccionado el shader del manifest."""
+    sync_files(manifest.get("shaderpacks", []), GAME_DIR / "shaderpacks",
+               "managed_shaders", status, progress, "shader")
+    apply_shader_selection(manifest)
+
+
+def apply_shader_selection(manifest):
+    """Activa el shader en Oculus, solo cuando el shader del manifest cambia
+    (así el jugador puede desactivarlo después si quiere)."""
+    shader = manifest.get("shader_pack")
+    if not shader:
+        return
+    state = load_json(STATE_FILE, {})
+    if state.get("applied_shader") == shader:
+        return
+    cfg_dir = GAME_DIR / "config"
+    cfg_dir.mkdir(parents=True, exist_ok=True)
+    path = cfg_dir / "oculus.properties"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    wanted = {"enableShaders": "true", "shaderPack": shader}
+    out, seen = [], set()
+    for line in lines:
+        key = line.split("=", 1)[0].strip()
+        if "=" in line and key in wanted:
+            out.append(f"{key}={wanted[key]}")
+            seen.add(key)
+        else:
+            out.append(line)
+    for key, val in wanted.items():
+        if key not in seen:
+            out.append(f"{key}={val}")
+    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    state["applied_shader"] = shader
     save_json(STATE_FILE, state)
 
 
@@ -512,6 +555,7 @@ class App(tk.Tk):
 
             version_id = ensure_game(manifest, self.set_status, self.set_progress)
             sync_mods(manifest, self.set_status, self.set_progress)
+            sync_shaders(manifest, self.set_status, self.set_progress)
 
             ensure_server_entry(manifest, self.set_status)
             self.set_status("Iniciando Minecraft...")
