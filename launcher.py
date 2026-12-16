@@ -33,9 +33,9 @@ APP_NAME = "BC Launcher"  # nombre del launcher
 MANIFEST_URL = "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/manifest.json"
 CLIENT_ID = "TU_AZURE_CLIENT_ID"                         # Ver README (login Microsoft)
 REDIRECT_URI = "http://localhost"
-APP_VERSION = "1.0.0"  # el workflow lo reemplaza con el nombre del tag al compilar
+APP_VERSION = "1.0.3"  # el workflow lo reemplaza con el nombre del tag al compilar
 UPDATE_API = "https://api.github.com/repos/Sparta4s/BloodsChampionsLauncher/releases/latest"
-UI_SCALE = 2.5  # tamaño de la interfaz respecto al original (se reduce sola si la pantalla es pequeña)
+UI_SCALE = 2.0  # tamaño de la interfaz respecto al original (se reduce sola si la pantalla es pequeña)
 EXE_ASSET = "BCLauncher.exe"  # nombre del .exe subido a la Release (ver build-exe.yml)
 # ============================================
 
@@ -558,6 +558,10 @@ class App(tk.Tk):
                              width=16, pady=px(6),
                              state="disabled" if self.busy else "normal")
         c.create_window(W // 2, H - px(16), window=self.btn, anchor="s")
+
+        # versión del launcher (esquina inferior derecha)
+        c.create_text(W - px(10), H - px(8), text=f"v{APP_VERSION}", fill=t["muted_color"],
+                      font=(font, px(8)), anchor="se")
 
     # ---------- elementos dinámicos (theme.json -> "elements") ----------
     def run_action(self, el):
