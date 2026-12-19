@@ -1,5 +1,5 @@
 {
-  "version": 18,
+  "version": 19,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -234,6 +234,11 @@
       "filename": "mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/mezz_config_gui-1.20.1-forge-mc1.20.1-0.7.2.jar",
       "sha256": "de599bc1aa050d1673a128fc67eb30fc36115ae31c57f70f07dbf834f42e87b0"
+    },
+    {
+      "filename": "momg-1.1.9-release-forge-1.20.1.jar",
+      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/momg-1.1.9-release-forge-1.20.1.jar",
+      "sha256": "d4b9b1cefa733f098b5ae24950d3a23e85cc76c6143e888da6446e9b806ed876"
     },
     {
       "filename": "oculus-mc1.20.1-1.8.0.jar",
