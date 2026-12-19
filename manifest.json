@@ -1,5 +1,5 @@
 {
-  "version": 19,
+  "version": 20,
   "minecraft_version": "1.20.1",
   "loader": "forge",
   "loader_version": "1.20.1-47.4.28",
@@ -129,11 +129,6 @@
       "filename": "common-storage-lib-fabric-1.21.1-0.0.10.jar",
       "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/common-storage-lib-fabric-1.21.1-0.0.10.jar",
       "sha256": "4906d36ff3c62df3e94255d7dae6472ac7441768e9b19e57a3d053941abf94d8"
-    },
-    {
-      "filename": "continuity-3.0.0+1.20.1.forge.jar",
-      "url": "https://raw.githubusercontent.com/Sparta4s/BloodsChampionsLauncher/main/mods/continuity-3.0.0%2B1.20.1.forge.jar",
-      "sha256": "855ee87de79b0e161713a2689f3f2d07259e9490af194b8cfb6a4400c6ea1c76"
     },
     {
       "filename": "corpse-forge-1.20.1-1.0.23.jar",
